@@ -3,6 +3,21 @@ const supabase = require('../../lib/supabase');
 const { dashboardAuth: authCheck } = require('../../lib/auth');
 const { bulletinRoster } = require('../../lib/bulletin');
 
+// Supabase 一次最多回 1000 筆（約三季的服事表），分頁讀完，不然最新的一季會不見
+const PAGE = 1000;
+async function fetchAll(build) {
+  const rows = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await build().range(from, from + PAGE - 1);
+    if (error) return { error };
+    rows.push(...data);
+    if (data.length < PAGE) return { data: rows };
+  }
+}
+
+// 同一天同一職位有多人，最後用 id 排序，分頁才不會漏掉或重複
+const allRows = () => supabase.from('worship_schedule').select('*').order('service_date').order('role').order('id');
+
 module.exports = async function handler(req, res) {
   // /api/bulletin/weekly（給行政系統讀的，密碼跟後台分開）由 vercel.json 轉過來。
   // 不另開檔案：Vercel 免費方案一次部署最多 12 支函式，現在剛好 12 支。
@@ -15,16 +30,16 @@ module.exports = async function handler(req, res) {
   if (!authCheck(req, res)) return;
 
   if (req.method === 'GET') {
-    let query = supabase.from('worship_schedule').select('*').order('service_date').order('role');
-    if (req.query.date) query = query.eq('service_date', req.query.date);
-    if (req.query.person) query = query.eq('person_name', req.query.person);
     // 後台待辦頁要顯示「下一次服事」：只回主人自己的（名字在伺服器端，不必讓前端知道）
-    if (req.query.mine) {
-      if (!process.env.WORSHIP_MY_NAME) return res.status(200).json([]);
-      query = query.eq('person_name', process.env.WORSHIP_MY_NAME);
-    }
-    if (req.query.from) query = query.gte('service_date', req.query.from);
-    const { data, error } = await query;
+    if (req.query.mine && !process.env.WORSHIP_MY_NAME) return res.status(200).json([]);
+    const { data, error } = await fetchAll(() => {
+      let query = allRows();
+      if (req.query.date) query = query.eq('service_date', req.query.date);
+      if (req.query.person) query = query.eq('person_name', req.query.person);
+      if (req.query.mine) query = query.eq('person_name', process.env.WORSHIP_MY_NAME);
+      if (req.query.from) query = query.gte('service_date', req.query.from);
+      return query;
+    });
     if (error) return res.status(500).json({ error: error.message });
     return res.status(200).json(data);
   }
@@ -44,7 +59,7 @@ module.exports = async function handler(req, res) {
           if (insErr) return res.status(500).json({ error: insErr.message });
         }
       }
-      const { data, error } = await supabase.from('worship_schedule').select('*').order('service_date').order('role');
+      const { data, error } = await fetchAll(allRows);
       if (error) return res.status(500).json({ error: error.message });
       return res.status(200).json({ ok: true, all: data });
     }

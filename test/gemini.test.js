@@ -173,3 +173,12 @@ test('callGemini: 備用模型也不能用（404）時，丟出的是主模型�
   assert.equal(n, 2);
   assert.equal(err.status, 503);
 });
+
+test('callGemini: thinkingLevel 有帶進請求，超過 timeoutMs 就丟 TimeoutError', async () => {
+  let sent;
+  const hang = (_, opts) => { sent = opts; return new Promise((_, reject) => opts.signal.addEventListener('abort', () => reject(opts.signal.reason))); };
+  const keepAlive = setTimeout(() => {}, 1000); // AbortSignal.timeout 本身不會讓程序等它
+  await withFetch(hang, () => assert.rejects(() => callGemini({ parts: [{ text: 'x' }], thinkingLevel: 'low', timeoutMs: 10 }), { name: 'TimeoutError' }));
+  clearTimeout(keepAlive);
+  assert.equal(JSON.parse(sent.body).generationConfig.thinkingConfig.thinkingLevel, 'low');
+});

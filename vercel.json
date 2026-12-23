@@ -39,6 +39,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/bulletin/weekly",
+      "destination": "/api/worship/schedule?bulletin=1"
+    },
+    {
       "source": "/calendar.ics",
       "destination": "/api/calendar"
     }

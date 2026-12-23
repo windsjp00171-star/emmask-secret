@@ -1,8 +1,13 @@
 const supabase = require('../../lib/supabase');
 
 const { dashboardAuth: authCheck } = require('../../lib/auth');
+const { bulletinRoster } = require('../../lib/bulletin');
 
 module.exports = async function handler(req, res) {
+  // /api/bulletin/weekly（給行政系統讀的，密碼跟後台分開）由 vercel.json 轉過來。
+  // 不另開檔案：Vercel 免費方案一次部署最多 12 支函式，現在剛好 12 支。
+  if (req.query && req.query.bulletin) return bulletinRoster(req, res);
+
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-dashboard-token');

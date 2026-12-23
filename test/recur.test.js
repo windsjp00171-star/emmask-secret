@@ -3,7 +3,9 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { parseRecur, nextRecurDue, recurLabel } = require('../lib/commands.js')._test;
 
-test('parseRecur: 每半年，以指定日期為錨點，間隔6個月', () => {
+test('parseRecur: 每半年，以指定日期為錨點，間隔6個月', (t) => {
+  // 固定「今天」：不固定的話，12/1 一過就會變成隔年，測試跟著日曆壞掉
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-08-01T01:00:00Z') });
   const r = parseRecur('提醒 12/1開始 每半年通知一次義全哥來更換飲水機濾心');
   assert.ok(r);
   assert.equal(r.recur, 'monthly:1:6');

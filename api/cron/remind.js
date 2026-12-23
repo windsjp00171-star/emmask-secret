@@ -25,6 +25,13 @@ module.exports = async function handler(req, res) {
     console.error('Worship eve reminder error:', err);
   }
 
+  // 每週二早上通知週報資料好了（有設 BULLETIN_STATUS_URL 才會做）；出錯不影響一般提醒
+  try {
+    await require('../../lib/bulletin').sendBulletinStatus();
+  } catch (err) {
+    console.error('Bulletin status error:', err);
+  }
+
   // Google 日曆（有設 GOOGLE_ICAL_URL 才會做）：行程開始前提醒；出錯不影響一般提醒
   try {
     await require('../../lib/gcal').sendGcalReminders();

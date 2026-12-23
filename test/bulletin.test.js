@@ -101,7 +101,7 @@ test('都好了：發一則，同一週不再發', async () => {
   assert.match(pushed[0].text, /^本週週報資料已整理好（主日 1\/3）/);
   assert.match(pushed[0].text, /https:\/\/admin\.example\/admin\/bulletins\/prepare\?sunday=2027-01-03$/);
   assert.equal(pushed[0].to, undefined);
-  assert.equal(calls.length, 4);
+  assert.equal(calls.length, 5);
   assert.ok(calls.every(c => c.auth === 'Bearer status' && !c.url.includes('Bearer')));
 });
 

@@ -22,7 +22,7 @@ test('套餐裡的功能代號都是真的、說明文字都有寫', () => {
 test('還沒設定過：全部開啟（升級的人行為不變），只有預設關閉的實驗功能除外；不認得的代號當作開啟', () => {
   mods._test.reset();
   const off = mods.MODULES.filter(m => m.off).map(m => m.id);
-  assert.deepEqual(off, ['memory']);
+  assert.deepEqual(off, ['memory', 'claude']);
   assert.ok(ALL.filter(id => !off.includes(id)).every(id => mods.isOn(id)));
   assert.ok(off.every(id => !mods.isOn(id)));
   assert.equal(mods.isOn('不存在的'), true);

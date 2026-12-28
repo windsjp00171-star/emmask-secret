@@ -64,6 +64,13 @@ module.exports = async function handler(req, res) {
     console.error('Meeting auto-finish error:', err);
   }
 
+  // Claude 做完的事回 LINE 說一聲；出錯不影響一般提醒
+  try {
+    if (isOn('claude')) await require('../../lib/claude-queue').notifyDone();
+  } catch (err) {
+    console.error('Claude queue notify error:', err);
+  }
+
   // 清掉過期的對話記憶（每天一次）；出錯不影響一般提醒
   try {
     await require('../../lib/memory').cleanupExpired();
